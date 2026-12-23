@@ -1,4 +1,11 @@
-project('rnote', ['rust', 'cpp'], version: '0.15.0', meson_version: '>= 1.0')
+project('rnote', version: '0.15.0', meson_version: '>= 1.0')
+
+# on Android cargo is driven by us, meson only links the result
+if host_machine.system() == 'android'
+    add_languages('c', native: false)
+else
+    add_languages('rust', 'cpp', native: false)
+endif
 # add a patch suffix for alpha or beta versions in format '-<alpha|beta>.<x>'.
 patch = ''
 
@@ -55,6 +62,12 @@ else
     app_id = base_id
     version_suffix = patch
     rust_target_folder = 'release'
+endif
+
+# Android packaging has its own, much smaller build description
+if host_machine.system() == 'android'
+    subdir('build-aux/android')
+    subdir_done()
 endif
 
 # Dependencies

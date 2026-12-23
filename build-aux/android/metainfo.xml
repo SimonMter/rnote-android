@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component xmlns="https://specifications.freedesktop.org/metainfo/1.0" type="desktop-application">
+  <id>com.github.flxzt.rnote</id>
+  <metadata_license>CC0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Rnote</name>
+  <summary>Sketch and take handwritten notes</summary>
+  <releases>
+    <release version="0.15.0" date="2026-01-01"/>
+  </releases>
+</component>
