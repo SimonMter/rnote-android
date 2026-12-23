@@ -1,0 +1,28 @@
+diff --git a/gtk/gtkfilesystemmodel.c b/gtk/gtkfilesystemmodel.c
+index b3c094c..2b8d647 100644
+--- a/gtk/gtkfilesystemmodel.c
++++ b/gtk/gtkfilesystemmodel.c
+@@ -712,11 +712,21 @@ query_done_helper (GObject      *object,
+                    gpointer      data,
+                    gboolean      do_thaw_updates)
+ {
+-  GtkFileSystemModel *model = GTK_FILE_SYSTEM_MODEL (data);
++  GtkFileSystemModel *model;
+   GFile *file = G_FILE (object);
+   GFileInfo *info;
++  GError *error = NULL;
++
++  info = g_file_query_info_finish (file, res, &error);
++  /* The model is cancelled when it goes away, @data must not be touched then */
++  if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++    {
++      g_error_free (error);
++      return;
++    }
++  g_clear_error (&error);
+ 
+-  info = g_file_query_info_finish (file, res, NULL);
++  model = GTK_FILE_SYSTEM_MODEL (data);
+   if (info)
+     {
+       gtk_file_system_model_update_file (model, file, info);

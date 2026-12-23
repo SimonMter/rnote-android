@@ -509,6 +509,14 @@ impl RnAppWindow {
                             );
                         }
 
+                        // Android may kill the app without ever closing the window
+                        #[cfg(target_os = "android")]
+                        appwindow
+                            .sidebar()
+                            .workspacebrowser()
+                            .workspacesbar()
+                            .save_to_settings(&app_settings);
+
                         glib::ControlFlow::Continue
                     }
                 ),

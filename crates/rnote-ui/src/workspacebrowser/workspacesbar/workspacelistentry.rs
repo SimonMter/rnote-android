@@ -29,7 +29,7 @@ mod imp {
         fn default() -> Self {
             // The home directory on Android is `/`, which apps are not allowed to read
             #[cfg(target_os = "android")]
-            let dir = gtk4::glib::user_data_dir();
+            let dir = crate::utils::documents_dir();
             #[cfg(not(target_os = "android"))]
             let dir = std::env::home_dir().unwrap_or_else(|| {
                 if cfg!(target_os = "windows") {

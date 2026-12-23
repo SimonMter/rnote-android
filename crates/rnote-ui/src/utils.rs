@@ -90,6 +90,32 @@ pub(crate) fn find_drafts() -> Vec<PathBuf> {
         .collect()
 }
 
+/// The shared storage of the device, the part of the file system the user sees.
+#[cfg(target_os = "android")]
+fn shared_storage_dir() -> PathBuf {
+    std::env::var_os("EXTERNAL_STORAGE")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/sdcard"))
+}
+
+/// The folder where documents are kept by default.
+#[cfg(target_os = "android")]
+pub(crate) fn documents_dir() -> PathBuf {
+    shared_storage_dir().join("Documents")
+}
+
+/// The local path of a folder chosen in a file dialog, if it has one.
+pub(crate) fn local_folder_path(folder: &gio::File) -> Option<PathBuf> {
+    let path = folder.path()?;
+    // The Android folder picker returns `content://` URIs with paths like `/tree/primary:Documents`
+    #[cfg(target_os = "android")]
+    if !folder.is_native() {
+        let relative = path.to_str()?.strip_prefix("/tree/primary:")?;
+        return Some(shared_storage_dir().join(relative));
+    }
+    Some(path)
+}
+
 /// Loads the contents of a file.
 ///
 /// Only asynchronous for local files, see `create_replace_file_future()`.

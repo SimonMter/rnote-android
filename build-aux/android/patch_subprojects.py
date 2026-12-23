@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Applies the patches in `patches/` to the subprojects, once.
+
+The file name up to the first dash is the name of the subproject.
+"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+source_root = Path(sys.argv[1])
+
+for patch in sorted((Path(__file__).parent / "patches").glob("*.patch")):
+    subproject = source_root / "subprojects" / patch.name.split("-")[0]
+    apply = ["git", "-C", str(subproject), "apply"]
+    # applies in reverse only if it is already applied
+    check = subprocess.run(apply + ["--reverse", "--check", str(patch)], capture_output=True)
+    if check.returncode != 0:
+        subprocess.run(apply + [str(patch)], check=True)

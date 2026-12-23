@@ -1,0 +1,64 @@
+diff --git a/gtk/gtkfilechoosernativeandroid.c b/gtk/gtkfilechoosernativeandroid.c
+index 090b6f3..5747728 100644
+--- a/gtk/gtkfilechoosernativeandroid.c
++++ b/gtk/gtkfilechoosernativeandroid.c
+@@ -32,6 +32,41 @@
+ #include "android/gdkandroidinit-private.h"
+ #include "android/gdkandroidutils-private.h"
+ 
++/* Lets the picker start in the folder the application asked for, or else in
++ * the Documents folder of the shared storage */
++static void
++gtk_file_chooser_native_android_set_initial_uri (JNIEnv *env, jobject intent, GFile *folder)
++{
++  const char *roots[] = { "/storage/emulated/0/", "/storage/self/primary/", "/sdcard/" };
++  const char *relative = "Documents";
++  char *path = folder && g_file_is_native (folder) ? g_file_get_path (folder) : NULL;
++
++  for (gsize i = 0; path && i < G_N_ELEMENTS (roots); i++)
++    if (g_str_has_prefix (path, roots[i]))
++      {
++        relative = path + strlen (roots[i]);
++        break;
++      }
++
++  char *document_id = g_strconcat ("primary:", relative, NULL);
++
++  jclass contract = (*env)->FindClass (env, "android/provider/DocumentsContract");
++  jmethodID build_uri = (*env)->GetStaticMethodID (env, contract, "buildDocumentUri",
++                                                   "(Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;");
++  jobject uri = (*env)->CallStaticObjectMethod (env, contract, build_uri,
++                                                (*env)->NewStringUTF (env, "com.android.externalstorage.documents"),
++                                                (*env)->NewStringUTF (env, document_id));
++  jclass intent_class = (*env)->GetObjectClass (env, intent);
++  jmethodID put_extra = (*env)->GetMethodID (env, intent_class, "putExtra",
++                                             "(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;");
++  (*env)->CallObjectMethod (env, intent, put_extra,
++                            (*env)->NewStringUTF (env, "android.provider.extra.INITIAL_URI"),
++                            uri);
++
++  g_free (document_id);
++  g_free (path);
++}
++
+ typedef struct {
+   GCancellable *cancellable;
+ } GtkFileChooserNativeAndroidData;
+@@ -112,7 +147,7 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
+   data->cancellable = g_cancellable_new();
+ 
+   JNIEnv *env = gdk_android_get_env ();
+-  (*env)->PushLocalFrame (env, 8);
++  (*env)->PushLocalFrame (env, 16);
+ 
+   GtkFileChooserAction action = gtk_file_chooser_get_action ((GtkFileChooser *)self);
+   jstring jaction;
+@@ -139,6 +174,8 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
+                             gdk_android_get_java_cache ()->a_intent.extra_allow_multiple,
+                             gtk_file_chooser_get_select_multiple ((GtkFileChooser *)self->dialog));
+ 
++  gtk_file_chooser_native_android_set_initial_uri (env, intent, self->current_folder);
++
+   if (action != GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER)
+     {
+       GListModel *filters = gtk_file_chooser_get_filters ((GtkFileChooser *)self);

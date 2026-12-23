@@ -616,8 +616,7 @@ pub(crate) async fn dialog_edit_selected_workspace(appwindow: &RnAppWindow) {
 
                 match filedialog.select_folder_future(Some(&appwindow)).await {
                     Ok(selected_file) => {
-                        if let Some(p) = selected_file
-                            .path()
+                        if let Some(p) = crate::utils::local_folder_path(&selected_file)
                         {
                             let path_string = p.to_string_lossy().to_string();
                             dir_label.set_label(&path_string);

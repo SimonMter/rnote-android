@@ -14,6 +14,18 @@ tool and translations live in the upstream project.
 - SVG content is rasterized with `resvg` instead of being drawn by librsvg,
   also when exporting
 
+## Files
+
+The default workspace is the `Documents` folder, and the system file dialogs
+start there. Android only lets the app list and read files in it that it created
+itself, so documents saved through the Save dialog, or copied there by something
+else, can be missing from the workspace browser after a restart. Use Open to get
+to them.
+
+`build-aux/android/patches` holds two small fixes to GTK, applied when meson
+configures the build. pixiewood fetches the current GTK `main`, so they may need
+updating at some point.
+
 ## Requirements
 
 pixiewood and its dependencies, meson >= 1.11, a JDK, the Android SDK and NDK,

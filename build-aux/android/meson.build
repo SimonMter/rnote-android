@@ -58,6 +58,9 @@ android_deps = [
     cc.find_library('m'),
 ]
 
+# has to happen after the subprojects got set up and before they are compiled
+run_command(find_program('patch_subprojects.py'), root, check: true)
+
 rust_lib = custom_target(
     'rnote-rust',
     output: 'librnote.a',
