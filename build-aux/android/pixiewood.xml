@@ -25,5 +25,9 @@
 		<architectures>
 			<arch>x86_64</arch>
 		</architectures>
+		<configure-options>
+			<!-- the NDK zlib is found as an absolute path, which breaks the linker rpath -->
+			<option>--force-fallback-for=zlib</option>
+		</configure-options>
 	</build>
 </app>

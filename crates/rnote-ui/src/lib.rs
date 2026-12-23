@@ -67,7 +67,7 @@ use tracing::debug;
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub extern "C" fn rnote_android_main() -> std::ffi::c_int {
-    run().value().into()
+    run().get().into()
 }
 
 /// Sets up the environment and runs the application.
