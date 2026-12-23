@@ -9,8 +9,7 @@ sketching and taking handwritten notes.
 > problems with it [here](https://github.com/SimonMter/rnote-android/issues),
 > not upstream.
 >
-> This port was created with the help of Claude, Anthropic's AI model, which
-> wrote the Android changes and tested them mostly on an emulator.
+> This port was created with the help of Claude, Anthropic's AI model.
 
 ## Status
 
