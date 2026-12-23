@@ -14,18 +14,9 @@ sketching and taking handwritten notes.
 ## Status
 
 Experimental. Drawing, saving and opening documents and managing workspaces
-work, but testing has mostly been on an x86_64 emulator. Keep copies of notes
+work, but testing has mostly been on an x86_64 emulator. Brief testing on personal devices did not show any issues. Keep copies of notes
 you care about.
 
-There are no releases yet, so you have to [build the app](#building) yourself.
-
-Known limitations:
-
-- The window needs a width of about 530 dp and is cut off on narrower phones.
-  A tablet is the better fit.
-- No translations, the app is English only.
-- `.rnote` files show a warning icon in the workspace browser.
-- The sidebar stays open after you open a file from it.
 
 ## How it works
 
