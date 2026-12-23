@@ -1,4 +1,4 @@
-# Android build of the UI, driven by pixiewood (see README.md in this directory)
+# Android build of the UI, driven by pixiewood (see README.md)
 root = meson.project_source_root()
 
 datadir = 'share'
