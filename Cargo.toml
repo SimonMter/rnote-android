@@ -12,7 +12,7 @@ authors = ["The Rnote Authors"]
 edition = "2024"
 homepage = "https://rnote.flxzt.net"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/flxzt/rnote"
+repository = "https://github.com/SimonMter/rnote-android"
 rust-version = "1.89"
 version = "0.15.0"
 

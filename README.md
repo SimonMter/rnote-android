@@ -1,40 +1,70 @@
 # Rnote for Android
 
-An experimental Android port of [Rnote](https://github.com/flxzt/rnote), a
-vector-based drawing app for sketching and handwritten notes. It uses the
-experimental Android backend of GTK, packaged with
+An experimental, unofficial Android port of
+[Rnote](https://github.com/flxzt/rnote), a vector-based drawing app for
+sketching and taking handwritten notes.
+
+> [!IMPORTANT]
+> This port is not made or supported by the Rnote project. Please report
+> problems with it [here](https://github.com/SimonMter/rnote-android/issues),
+> not upstream.
+
+## Status
+
+Experimental. Drawing, saving and opening documents and managing workspaces
+work, but testing has mostly been on an x86_64 emulator. Keep copies of notes
+you care about.
+
+There are no releases yet, so you have to [build the app](#building) yourself.
+
+Known limitations:
+
+- The window needs a width of about 530 dp and is cut off on narrower phones.
+  A tablet is the better fit.
+- No translations, the app is English only.
+- `.rnote` files show a warning icon in the workspace browser.
+- The sidebar stays open after you open a file from it.
+
+## How it works
+
+The app uses the experimental Android backend of GTK 4 and is packaged with
 [pixiewood](https://github.com/sp1ritCS/gtk-android-builder).
 
-This repository only builds the Android app. The desktop app, the command line
-tool and translations live in the upstream project.
+Compared to the desktop app:
 
-## Differences to the desktop app
-
-- no translations (Android has no system gettext, see `crates/gettext-stub`)
 - SVG content is rasterized with `resvg` instead of being drawn by librsvg,
-  also when exporting
+  also when exporting.
+- Gettext is replaced by a stub (`crates/gettext-stub`).
+- The desktop app, the command line tool and the translations are not part of
+  this repository.
 
-## Files
+`build-aux/android/patches` holds a few fixes to GTK, applied when meson
+configures the build.
+
+## Files and permissions
 
 The default workspace is the `Documents` folder, and the system file dialogs
-start there. On first start the app asks for the "All files access" permission.
-Without it, Android only lets the app see files it created itself, so the
-workspace browser misses documents saved through the Save dialog or copied there
-by something else. It can be granted later in the system settings of the app.
-Note that Google Play only allows this permission for some kinds of apps.
+start there.
 
-`build-aux/android/patches` holds two small fixes to GTK, applied when meson
-configures the build. pixiewood fetches the current GTK `main`, so they may need
-updating at some point.
-
-## Requirements
-
-pixiewood and its dependencies, meson >= 1.11, a JDK, the Android SDK and NDK,
-and Rust with the targets `x86_64-linux-android` / `aarch64-linux-android`.
+On first start the app asks for the **All files access** permission. Without it,
+Android only lets the app see files it created itself, so the workspace browser
+misses documents saved through the Save dialog or put there by another app. You
+can also grant it later in the system settings of the app. Google Play only
+allows this permission for some kinds of apps.
 
 ## Building
 
-From the repository root:
+You need:
+
+- [pixiewood](https://github.com/sp1ritCS/gtk-android-builder) and its
+  dependencies (tested with commit `7f3ce36`)
+- meson 1.11 or newer
+- JDK 17 or newer
+- the Android SDK and NDK (tested with NDK r28c)
+- Rust 1.89 or newer, with the Android targets:
+  `rustup target add aarch64-linux-android x86_64-linux-android`
+
+Then, from the repository root:
 
 ```bash
 pixiewood prepare -s "$ANDROID_HOME" build-aux/android/pixiewood.xml
@@ -42,13 +72,23 @@ pixiewood generate
 pixiewood build
 ```
 
+The first build downloads and compiles GTK and its dependencies, so it takes a
+while and several gigabytes of disk space. pixiewood fetches the current GTK
+`main`, so a change there can break the build or one of the patches.
+
 The debug APKs end up in `.pixiewood/android/app/build/outputs/apk/debug/`.
-Most phones and tablets need `app-arm64-v8a-debug.apk`:
+Most phones and tablets need the `arm64` one:
 
 ```bash
 adb install -r .pixiewood/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
-## License
+## Credits and license
 
-GPL-3.0-or-later, like Rnote. See `LICENSE` and `AUTHORS`.
+Rnote is written by Felix Zwettler and its contributors, see `AUTHORS`. If you
+like the app, consider [supporting them](https://rnote.flxzt.net/#support).
+
+This is a modified version of Rnote 0.15.0, changed for Android in December
+2026. The git history records the changes.
+
+Licensed under GPL-3.0-or-later, like Rnote. See `LICENSE`.
