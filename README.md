@@ -8,6 +8,9 @@ sketching and taking handwritten notes.
 > This port is not made or supported by the Rnote project. Please report
 > problems with it [here](https://github.com/SimonMter/rnote-android/issues),
 > not upstream.
+>
+> This port was created with the help of Claude, Anthropic's AI model, which
+> wrote the Android changes and tested them mostly on an emulator.
 
 ## Status
 
