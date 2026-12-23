@@ -1,5 +1,5 @@
 diff --git a/gtk/gtkfilechoosernativeandroid.c b/gtk/gtkfilechoosernativeandroid.c
-index 090b6f3..5747728 100644
+index 090b6f3..540bff6 100644
 --- a/gtk/gtkfilechoosernativeandroid.c
 +++ b/gtk/gtkfilechoosernativeandroid.c
 @@ -32,6 +32,41 @@
@@ -44,7 +44,36 @@ index 090b6f3..5747728 100644
  typedef struct {
    GCancellable *cancellable;
  } GtkFileChooserNativeAndroidData;
-@@ -112,7 +147,7 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
+@@ -98,6 +133,28 @@ exit:
+ 
+ G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+ 
++/* Fills in the file name of the save dialog */
++static void
++gtk_file_chooser_native_android_set_title (JNIEnv *env, jobject intent, GtkFileChooserNative *self)
++{
++  char *name = NULL;
++
++  if (self->current_name)
++    name = g_strdup (self->current_name);
++  else if (self->current_file)
++    name = g_file_get_basename (self->current_file);
++  if (!name)
++    return;
++
++  jclass intent_class = (*env)->GetObjectClass (env, intent);
++  jmethodID put_extra = (*env)->GetMethodID (env, intent_class, "putExtra",
++                                             "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;");
++  (*env)->CallObjectMethod (env, intent, put_extra,
++                            (*env)->NewStringUTF (env, "android.intent.extra.TITLE"),
++                            gdk_android_utf8_to_java (name));
++  g_free (name);
++}
++
+ gboolean
+ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
+ {
+@@ -112,7 +169,7 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
    data->cancellable = g_cancellable_new();
  
    JNIEnv *env = gdk_android_get_env ();
@@ -53,11 +82,13 @@ index 090b6f3..5747728 100644
  
    GtkFileChooserAction action = gtk_file_chooser_get_action ((GtkFileChooser *)self);
    jstring jaction;
-@@ -139,6 +174,8 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
+@@ -139,6 +196,10 @@ gtk_file_chooser_native_android_show (GtkFileChooserNative *self)
                              gdk_android_get_java_cache ()->a_intent.extra_allow_multiple,
                              gtk_file_chooser_get_select_multiple ((GtkFileChooser *)self->dialog));
  
 +  gtk_file_chooser_native_android_set_initial_uri (env, intent, self->current_folder);
++  if (action == GTK_FILE_CHOOSER_ACTION_SAVE)
++    gtk_file_chooser_native_android_set_title (env, intent, self);
 +
    if (action != GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER)
      {

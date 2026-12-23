@@ -1,0 +1,16 @@
+diff --git a/gdk/android/gdkandroiddevice.c b/gdk/android/gdkandroiddevice.c
+index 9f01a70..6d96574 100644
+--- a/gdk/android/gdkandroiddevice.c
++++ b/gdk/android/gdkandroiddevice.c
+@@ -108,7 +108,10 @@ gdk_android_device_set_surface_cursor (GdkDevice  *device,
+                                                        gdk_android_get_java_cache ()->a_bitmap.create_from_array,
+                                                        jbuffer, width, height, gdk_android_get_java_cache ()->a_bitmap.argb8888);
+       (*env)->CallVoidMethod (env, surface_impl->surface, gdk_android_get_java_cache ()->surface.set_cursor_from_bitmap,
+-                              bitmap, gdk_cursor_get_hotspot_x (cursor), gdk_cursor_get_hotspot_y (cursor));
++                              bitmap,
++                              /* the Java method takes floats, passing ints through the varargs garbles them */
++                              (jfloat) gdk_cursor_get_hotspot_x (cursor),
++                              (jfloat) gdk_cursor_get_hotspot_y (cursor));
+       goto exit;
+     }
+ 
