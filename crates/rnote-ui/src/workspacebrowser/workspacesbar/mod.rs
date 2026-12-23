@@ -16,6 +16,7 @@ use gtk4::{
     Button, CompositeTemplate, ListBox, ScrolledWindow, Widget, gdk, gio, glib, glib::clone,
     prelude::*, subclass::prelude::*,
 };
+use std::cell::Cell;
 use std::path::PathBuf;
 use tracing::{error, warn};
 
@@ -27,6 +28,7 @@ mod imp {
     pub(crate) struct RnWorkspacesBar {
         pub(crate) action_group: gio::SimpleActionGroup,
         pub(crate) workspace_list: RnWorkspaceList,
+        pub(crate) save_queued: Cell<bool>,
 
         #[template_child]
         pub(crate) workspaces_scroller: TemplateChild<ScrolledWindow>,
@@ -49,6 +51,7 @@ mod imp {
             Self {
                 action_group: gio::SimpleActionGroup::new(),
                 workspace_list: RnWorkspaceList::default(),
+                save_queued: Cell::new(false),
 
                 workspaces_scroller: Default::default(),
                 workspaces_listbox: Default::default(),
@@ -293,6 +296,45 @@ impl RnWorkspacesBar {
 
         self.imp().workspace_list.replace_self(workspace_list);
         self.select_workspace_by_index(selected_workspace_index);
+    }
+
+    /// Saves the workspaces whenever the list or the selection changes, because Android may
+    /// kill the app at any time.
+    ///
+    /// Must be called after [Self::load_from_settings], else loading would overwrite the settings.
+    pub(crate) fn connect_save_on_change(&self, settings: &gio::Settings) {
+        self.imp().workspace_list.connect_items_changed(clone!(
+            #[weak(rename_to=workspacesbar)]
+            self,
+            #[strong]
+            settings,
+            move |_, _, _, _| workspacesbar.queue_save(&settings)
+        ));
+        self.imp().workspaces_listbox.connect_row_selected(clone!(
+            #[weak(rename_to=workspacesbar)]
+            self,
+            #[strong]
+            settings,
+            move |_, _| workspacesbar.queue_save(&settings)
+        ));
+    }
+
+    /// Saves once the main loop is idle, so that multiple changes in a row cause only one write.
+    fn queue_save(&self, settings: &gio::Settings) {
+        if self.imp().save_queued.replace(true) {
+            return;
+        }
+
+        glib::idle_add_local_once(clone!(
+            #[weak(rename_to=workspacesbar)]
+            self,
+            #[strong]
+            settings,
+            move || {
+                workspacesbar.imp().save_queued.set(false);
+                workspacesbar.save_to_settings(&settings);
+            }
+        ));
     }
 
     pub(crate) fn init(&self, appwindow: &RnAppWindow) {

@@ -435,6 +435,10 @@ impl RnAppWindow {
                 .workspacebrowser()
                 .workspacesbar()
                 .load_from_settings(&app_settings);
+            self.sidebar()
+                .workspacebrowser()
+                .workspacesbar()
+                .connect_save_on_change(&app_settings);
         }
 
         {
@@ -508,14 +512,6 @@ impl RnAppWindow {
                                 "Saving global config in periodic save task failed , Err: {e:?}"
                             );
                         }
-
-                        // Android may kill the app without ever closing the window
-                        #[cfg(target_os = "android")]
-                        appwindow
-                            .sidebar()
-                            .workspacebrowser()
-                            .workspacesbar()
-                            .save_to_settings(&app_settings);
 
                         glib::ControlFlow::Continue
                     }
