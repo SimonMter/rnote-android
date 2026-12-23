@@ -1054,6 +1054,10 @@ impl RnCanvas {
     pub(crate) fn doc_folderpath_display(&self) -> String {
         self.output_file()
             .map(|f| {
+                // Android `content://` files have no folder path that could be shown
+                if cfg!(target_os = "android") && !f.is_native() {
+                    return gettext("Android Storage");
+                }
                 f.parent()
                     .and_then(|p| Some(p.path()?.display().to_string()))
                     .unwrap_or_else(|| gettext("- invalid folder path -"))
@@ -1086,6 +1090,12 @@ impl RnCanvas {
     }
 
     pub(crate) fn create_output_file_watcher(&self, file: &gio::File, appwindow: &RnAppWindow) {
+        // Only local files can be watched
+        if !file.is_native() {
+            self.clear_output_file_watcher();
+            return;
+        }
+
         let dispatch_toast_reload_modified_file = |appwindow: &RnAppWindow, canvas: &RnCanvas| {
             canvas.set_unsaved_changes(true);
 

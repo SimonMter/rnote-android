@@ -192,7 +192,7 @@ pub(crate) async fn pdf_encryption_check_and_dialog(
     dialog_import_pdf_password.set_body(&dialog_body);
 
     let mut password: Option<String> = None;
-    let pdf_data = match input_file.load_bytes_future().await {
+    let pdf_data = match crate::utils::load_file_bytes(&input_file).await {
         Ok(data) => Arc::new(data.0.to_vec()),
         Err(err) => {
             error!("Loading bytes from file failed, Err: {err:?}");
@@ -400,7 +400,7 @@ pub(crate) async fn dialog_import_pdf_w_prefs(
         }
     ));
 
-    let pdf_data = Arc::new(input_file.load_bytes_future().await?.0.to_vec());
+    let pdf_data = Arc::new(crate::utils::load_file_bytes(&input_file).await?.0.to_vec());
     let pdf = if let Some(password) = password.as_ref() {
         hayro_syntax::Pdf::new_with_password(pdf_data, password)
             .map_err(|err| anyhow!("Creating Pdf instance failed, Err: {err:?}"))?
@@ -509,7 +509,7 @@ pub(crate) async fn dialog_import_pdf_w_prefs(
                     async move {
                         let page_range = (pdf_page_start_row.value() as usize).saturating_sub(1)
                             ..pdf_page_end_row.value() as usize;
-                        let (bytes, _) = match input_file.load_bytes_future().await {
+                        let (bytes, _) = match crate::utils::load_file_bytes(&input_file).await {
                             Ok(res) => res,
                             Err(err) => {
                                 if let Err(e) = tx_import.unbounded_send(Err(err.into())) {
@@ -654,7 +654,7 @@ pub(crate) async fn dialog_import_xopp_w_prefs(
                     #[weak]
                     canvas,
                     async move {
-                        let (bytes, _) = match input_file.load_bytes_future().await {
+                        let (bytes, _) = match crate::utils::load_file_bytes(&input_file).await {
                             Ok(res) => res,
                             Err(err) => {
                                 if let Err(e) = tx_import.unbounded_send(Err(err.into())) {

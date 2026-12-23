@@ -3,7 +3,7 @@ use crate::FileType;
 use anyhow::Context;
 use futures::AsyncWriteExt;
 use gettextrs::pgettext;
-use gtk4::{gdk, gio, prelude::*};
+use gtk4::{gdk, gio, glib, prelude::*};
 use palette::convert::IntoColor;
 use path_absolutize::Absolutize;
 use rnote_compose::Color;
@@ -37,7 +37,7 @@ pub(crate) fn svg_texture_from_resource(path: &str) -> gdk::Texture {
         size.width() as i32,
         size.height() as i32,
         gdk::MemoryFormat::R8g8b8a8Premultiplied,
-        &gtk4::glib::Bytes::from_owned(pixmap.take()),
+        &glib::Bytes::from_owned(pixmap.take()),
         size.width() as usize * 4,
     )
     .into()
@@ -90,11 +90,39 @@ pub(crate) fn find_drafts() -> Vec<PathBuf> {
         .collect()
 }
 
+/// Loads the contents of a file.
+///
+/// Only asynchronous for local files, see `create_replace_file_future()`.
+pub(crate) async fn load_file_bytes(
+    file: &gio::File,
+) -> Result<(glib::Bytes, Option<glib::GString>), glib::Error> {
+    if file.is_native() {
+        file.load_bytes_future().await
+    } else {
+        file.load_bytes(gio::Cancellable::NONE)
+    }
+}
+
 /// Create a new file or replace if it already exists, asynchronously.
 pub(crate) async fn create_replace_file_future(
     bytes: Vec<u8>,
     file: &gio::File,
 ) -> anyhow::Result<()> {
+    // Files that are not on the local file system, like `content://` files on Android, can only be written
+    // through Gio. Their path, if they have one, does not point to anything.
+    if !file.is_native() {
+        // Deliberately synchronous: the async variants run on a worker thread, where GTK's implementation
+        // of Android `content://` files segfaults because the thread is not attached to the Java VM.
+        file.replace_contents(
+            &bytes,
+            None,
+            false,
+            gio::FileCreateFlags::NONE,
+            gio::Cancellable::NONE,
+        )
+        .context(format!("Failed to replace contents of file '{}'", file.uri()))?;
+        return Ok(());
+    }
     let Some(file_path) = file.path() else {
         return Err(anyhow::anyhow!(
             "Can't create-replace file that has no path."

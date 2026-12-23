@@ -699,10 +699,10 @@ impl RnAppWindow {
                             (false, Some(active_wrapper)) => (false, active_wrapper),
                         };
 
-                    let (bytes, _) = input_file.load_bytes_future().await?;
+                    let (bytes, _) = crate::utils::load_file_bytes(&input_file).await?;
                     let widget_flags = wrapper
                         .canvas()
-                        .load_in_rnote_bytes(bytes.to_vec(), input_file.path())
+                        .load_in_rnote_bytes(bytes.to_vec(), Some(input_file.clone()))
                         .await?;
                     if rnote_file_new_tab {
                         self.append_wrapper_new_tab(&wrapper);
@@ -715,7 +715,7 @@ impl RnAppWindow {
                 let wrapper = self
                     .active_tab_wrapper()
                     .ok_or_else(|| anyhow::anyhow!("No active tab to import into"))?;
-                let (bytes, _) = input_file.load_bytes_future().await?;
+                let (bytes, _) = crate::utils::load_file_bytes(&input_file).await?;
                 wrapper
                     .canvas()
                     .load_in_vectorimage_bytes(bytes.to_vec(), target_pos, self.respect_borders())
@@ -726,7 +726,7 @@ impl RnAppWindow {
                 let wrapper = self
                     .active_tab_wrapper()
                     .ok_or_else(|| anyhow::anyhow!("No active tab to import into"))?;
-                let (bytes, _) = input_file.load_bytes_future().await?;
+                let (bytes, _) = crate::utils::load_file_bytes(&input_file).await?;
                 wrapper
                     .canvas()
                     .load_in_bitmapimage_bytes(bytes.to_vec(), target_pos, self.respect_borders())
@@ -766,7 +766,7 @@ impl RnAppWindow {
                 let wrapper = self
                     .active_tab_wrapper()
                     .ok_or_else(|| anyhow::anyhow!("No active tab to import into"))?;
-                let (bytes, _) = input_file.load_bytes_future().await?;
+                let (bytes, _) = crate::utils::load_file_bytes(&input_file).await?;
                 wrapper
                     .canvas()
                     .load_in_text(String::from_utf8(bytes.to_vec())?, target_pos)?;
