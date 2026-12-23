@@ -27,6 +27,10 @@ pub(crate) async fn filedialog_open_doc(appwindow: &RnAppWindow) {
     } else {
         filter.add_mime_type("application/rnote");
     }
+    // Android does not know the MIME types of `.rnote` and `.xopp` files and greys them out otherwise
+    if cfg!(target_os = "android") {
+        filter.add_mime_type("application/octet-stream");
+    }
     filter.add_suffix("rnote");
     filter.set_name(Some(&gettext(".rnote")));
 
@@ -76,6 +80,10 @@ pub(crate) async fn filedialog_import_file(appwindow: &RnAppWindow) {
         filter.add_mime_type("image/png");
         filter.add_mime_type("image/jpeg");
         filter.add_mime_type("text/plain");
+    }
+    // Android does not know the MIME types of `.rnote` and `.xopp` files and greys them out otherwise
+    if cfg!(target_os = "android") {
+        filter.add_mime_type("application/octet-stream");
     }
     filter.add_suffix("xopp");
     filter.add_suffix("pdf");
