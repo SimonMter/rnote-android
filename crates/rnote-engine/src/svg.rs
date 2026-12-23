@@ -160,6 +160,7 @@ impl Svg {
         Self::gen_with_cairo(cairo_draw_fn, bounds)
     }
 
+    #[cfg(not(target_os = "android"))]
     pub fn draw_to_cairo(&self, cx: &cairo::Context) -> anyhow::Result<()> {
         let svg_data = self.to_document();
         let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from(svg_data.as_bytes()));
@@ -182,10 +183,69 @@ impl Svg {
         Ok(())
     }
 
+    /// Draws a rasterized version of the Svg, as librsvg is not available on Android.
+    #[cfg(target_os = "android")]
+    pub fn draw_to_cairo(&self, cx: &cairo::Context) -> anyhow::Result<()> {
+        // Rasterize at the resolution of the target, so that zoomed content stays sharp
+        let matrix = cx.matrix();
+        let scale = matrix.xx().hypot(matrix.yx()).clamp(1.0, 8.0);
+        let surface = self.rasterize(scale)?;
+
+        cx.save()?;
+        cx.translate(self.bounds.mins[0], self.bounds.mins[1]);
+        cx.scale(1.0 / scale, 1.0 / scale);
+        cx.set_source_surface(&surface, 0.0, 0.0)?;
+        cx.paint()?;
+        cx.restore()?;
+        Ok(())
+    }
+
+    /// Renders the Svg into a new cairo image surface.
+    #[cfg(target_os = "android")]
+    fn rasterize(&self, scale: f64) -> anyhow::Result<cairo::ImageSurface> {
+        let extents = self.bounds.extents();
+        let width = ((extents[0] * scale).round() as u32).max(1);
+        let height = ((extents[1] * scale).round() as u32).max(1);
+        let tree = usvg::Tree::from_str(
+            &self.to_document(),
+            &usvg::Options {
+                fontdb: Arc::clone(&USVG_FONTDB),
+                ..Default::default()
+            },
+        )
+        .context("parsing svg document failed.")?;
+        let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height)
+            .context("creating pixmap for svg rendering failed.")?;
+        let size = tree.size();
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::from_scale(
+                width as f32 / size.width(),
+                height as f32 / size.height(),
+            ),
+            &mut pixmap.as_mut(),
+        );
+
+        // tiny-skia is rgba8-premultiplied, cairo expects bgra8-premultiplied
+        let mut data = pixmap.take();
+        for pixel in data.chunks_exact_mut(4) {
+            pixel.swap(0, 2);
+        }
+        cairo::ImageSurface::create_for_data(
+            data,
+            cairo::Format::ARgb32,
+            width as i32,
+            height as i32,
+            width as i32 * 4,
+        )
+        .context("creating ImageSurface from pixmap failed.")
+    }
+
     /// Generate an image from an Svg.
     ///
     /// Using rsvg for rendering.
     pub fn gen_image(&self, image_scale: f64) -> Result<Image, anyhow::Error> {
+        #[cfg(not(target_os = "android"))]
         let svg_data = self.to_document();
         let width_scaled = (self.bounds.extents()[0] * image_scale).round() as u32;
         let height_scaled = (self.bounds.extents()[1] * image_scale).round() as u32;
@@ -208,6 +268,10 @@ impl Svg {
             cx.scale(image_scale, image_scale);
             cx.translate(-self.bounds.mins[0], -self.bounds.mins[1]);
 
+            #[cfg(target_os = "android")]
+            self.draw_to_cairo(&cx)?;
+            #[cfg(not(target_os = "android"))]
+            {
             let stream =
                 gio::MemoryInputStream::from_bytes(&glib::Bytes::from(svg_data.as_bytes()));
 
@@ -230,6 +294,7 @@ impl Svg {
                     ),
                 )
                 .map_err(|e| anyhow::anyhow!("rendering rsvg document failed, Err: {e:?}"))?;
+            }
         }
 
         let data = surface
