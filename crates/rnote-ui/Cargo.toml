@@ -23,7 +23,6 @@ cairo-rs = { workspace = true }
 chrono = { workspace = true }
 fs_extra = { workspace = true }
 futures = { workspace = true }
-gettext-rs = { workspace = true }
 gtk4 = { workspace = true }
 hayro = { workspace = true }
 ijson = { workspace = true }
@@ -57,6 +56,12 @@ tracing-subscriber = { workspace = true }
 unicode-segmentation = { workspace = true }
 url = { workspace = true }
 uuid = { workspace = true }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+gettext-rs = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+gettext-stub = { path = "../gettext-stub" }
 
 [build-dependencies]
 anyhow = { workspace = true }

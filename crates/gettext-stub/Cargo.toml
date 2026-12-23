@@ -1,0 +1,13 @@
+[package]
+authors.workspace = true
+edition.workspace = true
+homepage.workspace = true
+license.workspace = true
+name = "gettext-stub"
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[lib]
+# stands in for `gettext-rs`, so the code using it does not need to change
+name = "gettextrs"
