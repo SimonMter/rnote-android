@@ -272,28 +272,28 @@ impl Svg {
             self.draw_to_cairo(&cx)?;
             #[cfg(not(target_os = "android"))]
             {
-            let stream =
-                gio::MemoryInputStream::from_bytes(&glib::Bytes::from(svg_data.as_bytes()));
+                let stream =
+                    gio::MemoryInputStream::from_bytes(&glib::Bytes::from(svg_data.as_bytes()));
 
-            let handle = rsvg::Loader::new()
-                .with_unlimited_size(true)
-                .read_stream::<gio::MemoryInputStream, gio::File, gio::Cancellable>(
-                    &stream, None, None,
-                )
-                .context("read stream to rsvg loader failed.")?;
+                let handle = rsvg::Loader::new()
+                    .with_unlimited_size(true)
+                    .read_stream::<gio::MemoryInputStream, gio::File, gio::Cancellable>(
+                        &stream, None, None,
+                    )
+                    .context("read stream to rsvg loader failed.")?;
 
-            let renderer = rsvg::CairoRenderer::new(&handle);
-            renderer
-                .render_document(
-                    &cx,
-                    &cairo::Rectangle::new(
-                        self.bounds.mins[0],
-                        self.bounds.mins[1],
-                        self.bounds.extents()[0],
-                        self.bounds.extents()[1],
-                    ),
-                )
-                .map_err(|e| anyhow::anyhow!("rendering rsvg document failed, Err: {e:?}"))?;
+                let renderer = rsvg::CairoRenderer::new(&handle);
+                renderer
+                    .render_document(
+                        &cx,
+                        &cairo::Rectangle::new(
+                            self.bounds.mins[0],
+                            self.bounds.mins[1],
+                            self.bounds.extents()[0],
+                            self.bounds.extents()[1],
+                        ),
+                    )
+                    .map_err(|e| anyhow::anyhow!("rendering rsvg document failed, Err: {e:?}"))?;
             }
         }
 

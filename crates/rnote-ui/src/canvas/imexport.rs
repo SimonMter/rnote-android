@@ -273,9 +273,10 @@ impl RnCanvas {
     pub(crate) async fn save_document_to_file(&self, file: &gio::File) -> anyhow::Result<bool> {
         // `None` for files that can only be written through Gio, see `create_replace_file_future()`
         let filepath = if file.is_native() {
-            Some(file.path().ok_or_else(|| {
-                anyhow::anyhow!("Could not get a path for file: `{file:?}`.")
-            })?)
+            Some(
+                file.path()
+                    .ok_or_else(|| anyhow::anyhow!("Could not get a path for file: `{file:?}`."))?,
+            )
         } else {
             None
         };

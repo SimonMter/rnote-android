@@ -120,7 +120,10 @@ pub(crate) async fn create_replace_file_future(
             gio::FileCreateFlags::NONE,
             gio::Cancellable::NONE,
         )
-        .context(format!("Failed to replace contents of file '{}'", file.uri()))?;
+        .context(format!(
+            "Failed to replace contents of file '{}'",
+            file.uri()
+        ))?;
         return Ok(());
     }
     let Some(file_path) = file.path() else {

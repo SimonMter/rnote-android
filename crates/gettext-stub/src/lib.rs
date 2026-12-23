@@ -19,7 +19,10 @@ pub fn setlocale<T: Into<Vec<u8>>>(_category: LocaleCategory, _locale: T) -> Opt
     None
 }
 
-pub fn bindtextdomain<D: Into<Vec<u8>>, P: Into<PathBuf>>(_domain: D, _dir: P) -> std::io::Result<()> {
+pub fn bindtextdomain<D: Into<Vec<u8>>, P: Into<PathBuf>>(
+    _domain: D,
+    _dir: P,
+) -> std::io::Result<()> {
     Ok(())
 }
 
