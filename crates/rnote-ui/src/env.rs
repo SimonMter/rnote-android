@@ -26,7 +26,13 @@ pub(crate) fn lib_dir() -> anyhow::Result<PathBuf> {
 }
 
 pub(crate) fn data_dir() -> anyhow::Result<PathBuf> {
-    if cfg!(target_os = "windows") {
+    if cfg!(target_os = "android") {
+        // The GTK Android backend extracts the packaged assets into the first system data dir.
+        gtk4::glib::system_data_dirs()
+            .into_iter()
+            .next()
+            .context("Unable to retrieve system data dir")
+    } else if cfg!(target_os = "windows") {
         let exec_dir = exec_parent_dir()?;
 
         Ok(exec_dir.join("..\\share"))
@@ -68,6 +74,7 @@ pub(crate) fn locale_dir() -> anyhow::Result<PathBuf> {
 pub(crate) fn cache_dir() -> anyhow::Result<PathBuf> {
     let cache_dir = match env::var("XDG_CACHE_HOME") {
         Ok(p) => PathBuf::from(p),
+        Err(_) if cfg!(target_os = "android") => gtk4::glib::user_cache_dir(),
         Err(_) => {
             let home_dir = env::home_dir().context("Unable to retrieve home dir")?;
             home_dir.join(".cache")
