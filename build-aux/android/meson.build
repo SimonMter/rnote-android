@@ -79,10 +79,20 @@ rust_lib = custom_target(
 executable(
     app_name,
     'android_main.c',
+    'storage_access.c',
     link_with: rust_lib,
     dependencies: android_deps,
     android_exe_type: 'application',
     install: true,
+)
+
+# pixiewood generates the manifest after configuring, so this has to happen at build time
+custom_target(
+    'android-permissions',
+    output: 'permissions.stamp',
+    command: [find_program('add_permissions.py'), root],
+    build_by_default: true,
+    build_always_stale: true,
 )
 
 # Runtime files, packaged into the APK as assets

@@ -292,6 +292,9 @@ impl RnAppWindow {
             self.add_initial_tab();
         }
 
+        #[cfg(target_os = "android")]
+        crate::storageaccess::ask_once(self);
+
         // Anything that needs to be done right before showing the appwindow
 
         self.refresh_ui();

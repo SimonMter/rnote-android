@@ -113,6 +113,10 @@
       <default>0</default>
       <summary>the selected workspace index</summary>
     </key>
+    <key name="android-storage-access-asked" type="b">
+      <default>false</default>
+      <summary>true once the user got asked for access to all files on Android</summary>
+    </key>
     <key name="workspace-list" type="a(aysus)">
       <default>[(b'./', 'folder-symbolic', 442479871, 'default')]</default>
       <summary>the workspaces entries list</summary>

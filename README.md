@@ -17,10 +17,11 @@ tool and translations live in the upstream project.
 ## Files
 
 The default workspace is the `Documents` folder, and the system file dialogs
-start there. Android only lets the app list and read files in it that it created
-itself, so documents saved through the Save dialog, or copied there by something
-else, can be missing from the workspace browser after a restart. Use Open to get
-to them.
+start there. On first start the app asks for the "All files access" permission.
+Without it, Android only lets the app see files it created itself, so the
+workspace browser misses documents saved through the Save dialog or copied there
+by something else. It can be granted later in the system settings of the app.
+Note that Google Play only allows this permission for some kinds of apps.
 
 `build-aux/android/patches` holds two small fixes to GTK, applied when meson
 configures the build. pixiewood fetches the current GTK `main`, so they may need

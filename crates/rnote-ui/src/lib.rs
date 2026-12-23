@@ -24,6 +24,8 @@ pub(crate) mod penpicker;
 pub(crate) mod penssidebar;
 pub(crate) mod settingspanel;
 pub(crate) mod sidebar;
+#[cfg(target_os = "android")]
+pub(crate) mod storageaccess;
 pub(crate) mod strokecontentpaintable;
 pub(crate) mod strokecontentpreview;
 pub(crate) mod strokewidthpicker;
