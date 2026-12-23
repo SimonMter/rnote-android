@@ -30,7 +30,7 @@ configure_file(
     configuration: android_conf,
 )
 run_command(
-    'cp',
+    find_program('install_config.py'),
     meson.current_build_dir() / 'config.rs',
     root / 'crates/rnote-ui/src/config.rs',
     check: true,

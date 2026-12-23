@@ -5,11 +5,17 @@ The file name up to the first dash is the name of the subproject. No two patches
 may change the same file, so that each can be checked and updated on its own.
 """
 
+import fcntl
 import subprocess
 import sys
 from pathlib import Path
 
 source_root = Path(sys.argv[1])
+
+# the architectures are configured in parallel and share the subprojects,
+# the lock is held until the script exits
+lock = open(__file__)
+fcntl.flock(lock, fcntl.LOCK_EX)
 
 for patch in sorted((Path(__file__).parent / "patches").glob("*.patch")):
     subproject = source_root / "subprojects" / patch.name.split("-")[0]
