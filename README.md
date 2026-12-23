@@ -83,6 +83,11 @@ Most phones and tablets need the `arm64` one:
 adb install -r .pixiewood/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
+## Support
+
+If this Android port is useful to you, you can
+[buy me a coffee](https://buymeacoffee.com/simonmter).
+
 ## Credits and license
 
 Rnote is written by Felix Zwettler and its contributors, see `AUTHORS`. If you
