@@ -124,7 +124,7 @@ mod imp {
 
             let regular_cursor_icon_name = String::from("cursor-dot-medium");
             let regular_cursor = gdk::Cursor::from_texture(
-                &gdk::Texture::from_resource(
+                &crate::utils::svg_texture_from_resource(
                     (String::from(config::APP_IDPATH)
                         + "icons/scalable/actions/cursor-dot-medium.svg")
                         .as_str(),
@@ -135,7 +135,7 @@ mod imp {
             );
             let drawing_cursor_icon_name = String::from("cursor-dot-small");
             let drawing_cursor = gdk::Cursor::from_texture(
-                &gdk::Texture::from_resource(
+                &crate::utils::svg_texture_from_resource(
                     (String::from(config::APP_IDPATH)
                         + "icons/scalable/actions/cursor-dot-small.svg")
                         .as_str(),
@@ -146,7 +146,7 @@ mod imp {
             );
 
             let invisible_cursor = gdk::Cursor::from_texture(
-                &gdk::Texture::from_resource(
+                &crate::utils::svg_texture_from_resource(
                     (String::from(config::APP_IDPATH)
                         + "icons/scalable/actions/cursor-invisible.svg")
                         .as_str(),
@@ -418,7 +418,7 @@ mod imp {
                     self.regular_cursor_icon_name.replace(icon_name);
 
                     let cursor = gdk::Cursor::from_texture(
-                        &gdk::Texture::from_resource(
+                        &crate::utils::svg_texture_from_resource(
                             (String::from(config::APP_IDPATH)
                                 + &format!(
                                     "icons/scalable/actions/{}.svg",
@@ -440,7 +440,7 @@ mod imp {
                     self.drawing_cursor_icon_name.replace(icon_name);
 
                     let cursor = gdk::Cursor::from_texture(
-                        &gdk::Texture::from_resource(
+                        &crate::utils::svg_texture_from_resource(
                             (String::from(config::APP_IDPATH)
                                 + &format!(
                                     "icons/scalable/actions/{}.svg",

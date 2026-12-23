@@ -3984,6 +3984,7 @@ dependencies = [
  "rand_pcg",
  "rayon",
  "regex",
+ "resvg",
  "rnote-compose",
  "rnote-engine",
  "rough_piet",

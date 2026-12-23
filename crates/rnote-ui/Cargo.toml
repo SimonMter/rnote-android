@@ -62,6 +62,8 @@ gettext-rs = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 gettext-stub = { path = "../gettext-stub" }
+# gdk can't load Svg textures without librsvg
+resvg = "0.48.1"
 
 [build-dependencies]
 anyhow = { workspace = true }

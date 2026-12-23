@@ -13,6 +13,36 @@ use std::path::{Path, PathBuf};
 use std::slice::Iter;
 use tracing::error;
 
+/// Loads a texture from a Svg file in the gresources.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn svg_texture_from_resource(path: &str) -> gdk::Texture {
+    gdk::Texture::from_resource(path)
+}
+
+/// Loads a texture from a Svg file in the gresources.
+///
+/// Gdk can't decode Svg's on Android because librsvg is not available there.
+#[cfg(target_os = "android")]
+pub(crate) fn svg_texture_from_resource(path: &str) -> gdk::Texture {
+    let bytes = gio::resources_lookup_data(path, gio::ResourceLookupFlags::NONE)
+        .unwrap_or_else(|e| panic!("looking up resource '{path}' failed, Err: {e:?}"));
+    let tree = resvg::usvg::Tree::from_data(&bytes, &resvg::usvg::Options::default())
+        .unwrap_or_else(|e| panic!("parsing svg resource '{path}' failed, Err: {e:?}"));
+    let size = tree.size().to_int_size();
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(size.width(), size.height())
+        .expect("svg resource has a non-zero size");
+    resvg::render(&tree, Default::default(), &mut pixmap.as_mut());
+
+    gdk::MemoryTexture::new(
+        size.width() as i32,
+        size.height() as i32,
+        gdk::MemoryFormat::R8g8b8a8Premultiplied,
+        &gtk4::glib::Bytes::from_owned(pixmap.take()),
+        size.width() as usize * 4,
+    )
+    .into()
+}
+
 /// The suffix delimiter when duplicating/renaming already existing files
 pub(crate) const FILE_DUP_SUFFIX_DELIM: &str = " - ";
 /// The suffix delimiter when duplicating/renaming already existing files for usage in a regular expression
