@@ -47,6 +47,8 @@ allows this permission for some kinds of apps.
 
 ## Building
 
+You can find the current release already build here: https://github.com/SimonMter/rnote-android/releases/tag/v1.0.0
+
 You need:
 
 - [pixiewood](https://github.com/sp1ritCS/gtk-android-builder) and its
