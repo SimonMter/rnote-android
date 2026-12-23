@@ -268,6 +268,15 @@ impl RnWorkspacesBar {
         // Be sure to get the index before loading the workspaces, else the setting gets overridden
         let selected_workspace_index = settings.uint("selected-workspace-index");
 
+        // The schema defaults to the current directory, which on Android is the unreadable `/`
+        if cfg!(target_os = "android") {
+            for entry in &workspace_list.iter() {
+                if std::path::Path::new(&entry.dir()).is_relative() {
+                    entry.set_dir(RnWorkspaceListEntry::default().dir());
+                }
+            }
+        }
+
         // don't canonicalize on windows, because that would convert the path to one with extended length syntax
         if !cfg!(target_os = "windows") {
             for entry in &workspace_list.iter() {
