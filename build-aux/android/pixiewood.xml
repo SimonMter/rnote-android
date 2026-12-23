@@ -23,6 +23,7 @@
 	</dependencies>
 	<build target="rnote">
 		<architectures>
+			<arch>aarch64</arch>
 			<arch>x86_64</arch>
 		</architectures>
 		<configure-options>
