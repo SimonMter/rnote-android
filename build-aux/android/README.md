@@ -11,7 +11,7 @@ Uses the experimental Android backend of GTK, packaged with
 
 ## Requirements
 
-pixiewood and its dependencies, meson >= 1.9, a JDK, the Android SDK and NDK,
+pixiewood and its dependencies, meson >= 1.11, a JDK, the Android SDK and NDK,
 and Rust with the targets `x86_64-linux-android` / `aarch64-linux-android`.
 
 ## Building
