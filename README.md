@@ -22,8 +22,8 @@ There are no releases yet, so you have to [build the app](#building) yourself.
 
 Known limitations:
 
-- The window needs a width of about 530 dp and is cut off on narrower phones.
-  A tablet is the better fit.
+- On phones the interface is scaled down in portrait to fit, so the controls
+  are small, and it is cut off in landscape. A tablet is the better fit.
 - No translations, the app is English only.
 - `.rnote` files show a warning icon in the workspace browser.
 - The sidebar stays open after you open a file from it.
@@ -41,7 +41,7 @@ Compared to the desktop app:
 - The desktop app, the command line tool and the translations are not part of
   this repository.
 
-`build-aux/android/patches` holds a few fixes to GTK, applied when meson
+`build-aux/android/patches` holds a few changes to GTK, applied when meson
 configures the build.
 
 ## Files and permissions

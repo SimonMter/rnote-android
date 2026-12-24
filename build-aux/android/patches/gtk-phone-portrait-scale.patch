@@ -1,0 +1,46 @@
+diff --git a/gdk/android/glue/java/org/gtk/android/ToplevelActivity.java b/gdk/android/glue/java/org/gtk/android/ToplevelActivity.java
+index 09889b9..b90d909 100644
+--- a/gdk/android/glue/java/org/gtk/android/ToplevelActivity.java
++++ b/gdk/android/glue/java/org/gtk/android/ToplevelActivity.java
+@@ -29,6 +29,7 @@ import android.content.res.Configuration;
+ import android.graphics.Bitmap;
+ import android.graphics.Insets;
+ import android.graphics.PixelFormat;
++import android.graphics.Rect;
+ import android.graphics.RectF;
+ import android.net.Uri;
+ import android.os.Build;
+@@ -48,6 +49,7 @@ import android.view.WindowInsetsController;
+ import android.view.inputmethod.EditorInfo;
+ import android.view.inputmethod.InputConnection;
+ import android.view.inputmethod.InputMethodManager;
++import android.view.WindowManager;
+ import android.window.OnBackInvokedCallback;
+ 
+ import androidx.annotation.Keep;
+@@ -323,8 +325,24 @@ public class ToplevelActivity extends Activity {
+ 				float scale = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ?
+ 						ToplevelActivity.this.getWindowManager().getCurrentWindowMetrics().getDensity() :
+ 						getResources().getDisplayMetrics().density;
++				float fitted = fitToPhonePortrait(scale);
+ 
+-				GlibContext.blockForMain(() -> notifyLayoutSurface(width, height, scale));
++				GlibContext.blockForMain(() -> notifyLayoutSurface(width, height, fitted));
++			}
++
++			// The app window needs a width of 530 dp, more than a phone has in
++			// portrait. Scale down there so that nothing is cut off.
++			private float fitToPhonePortrait(float scale) {
++				WindowManager manager = ToplevelActivity.this.getWindowManager();
++				// the whole display, so that a tablet in split screen is not a phone
++				Rect display = manager.getMaximumWindowMetrics().getBounds();
++				Rect window = manager.getCurrentWindowMetrics().getBounds();
++
++				boolean phone = Math.min(display.width(), display.height()) < 600 * scale;
++				if (!phone || window.width() >= window.height())
++					return scale;
++
++				return Math.min(scale, window.width() / 530f);
+ 			}
+ 
+ 			@Override
