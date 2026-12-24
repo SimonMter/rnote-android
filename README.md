@@ -9,24 +9,14 @@ sketching and taking handwritten notes.
 > problems with it [here](https://github.com/SimonMter/rnote-android/issues),
 > not upstream.
 >
-> This port was created with the help of Claude, Anthropic's AI model, which
-> wrote the Android changes and tested them mostly on an emulator.
+> This port was created with the help of Claude, Anthropic's AI model.
 
 ## Status
 
 Experimental. Drawing, saving and opening documents and managing workspaces
-work, but testing has mostly been on an x86_64 emulator. Keep copies of notes
+work, but testing has mostly been on an x86_64 emulator. Brief testing on personal devices did not show any issues. Keep copies of notes
 you care about.
 
-There are no releases yet, so you have to [build the app](#building) yourself.
-
-Known limitations:
-
-- On phones the interface is scaled down in portrait to fit, so the controls
-  are small, and it is cut off in landscape. A tablet is the better fit.
-- No translations, the app is English only.
-- `.rnote` files show a warning icon in the workspace browser.
-- The sidebar stays open after you open a file from it.
 
 ## How it works
 
@@ -56,6 +46,8 @@ can also grant it later in the system settings of the app. Google Play only
 allows this permission for some kinds of apps.
 
 ## Building
+
+You can find the current release already build here: https://github.com/SimonMter/rnote-android/releases
 
 You need:
 
