@@ -1,0 +1,186 @@
+diff --git a/gdk/android/gdkandroidevents.c b/gdk/android/gdkandroidevents.c
+index deab53c..ed83522 100644
+--- a/gdk/android/gdkandroidevents.c
++++ b/gdk/android/gdkandroidevents.c
+@@ -130,18 +130,18 @@ gdk_android_events_emit_button_press (gint32 mask, guint32 state, guint button,
+                                       GdkAndroidSurface *surface,
+                                       const AInputEvent *event, GdkDevice *dev,
+                                       guint32 time, GdkModifierType mods,
+-                                      gdouble x, gdouble y)
++                                      gdouble x, gdouble y, size_t pointer_index)
+ {
+   GdkDisplay *display = gdk_surface_get_display ((GdkSurface *) surface);
+   GdkDeviceTool *tool = gdk_android_seat_get_device_tool (GDK_ANDROID_DISPLAY (display)->seat,
+-                                                          AMotionEvent_getToolType (event, 0));
++                                                          AMotionEvent_getToolType (event, pointer_index));
+   g_debug ("Mouse %u event: (%d & %d) %p [%s]: %s", button, mask, state, surface, G_OBJECT_TYPE_NAME (surface), (state & mask) != 0 ? "press" : "release");
+   GdkEvent *ev = gdk_button_event_new ((state & mask) != 0 ? GDK_BUTTON_PRESS : GDK_BUTTON_RELEASE,
+                                        (GdkSurface *) surface, dev, tool,
+                                        time, mods,
+                                        button,
+                                        x, y,
+-                                       gdk_android_seat_create_axes_from_motion_event (event, 0));
++                                       gdk_android_seat_create_axes_from_motion_event (event, pointer_index));
+   gdk_android_seat_consume_event (display, ev);
+ }
+ 
+@@ -177,16 +177,38 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+       gdk_android_device_keyboard_maybe_update_surface_focus ((GdkAndroidDevice *) keyboard, surface);
+     }
+ 
++  // A pen on the screen reports SOURCE_TOUCHSCREEN | SOURCE_STYLUS, so only the
++  // tool type tells it apart from a finger.
++  size_t pointers = AMotionEvent_getPointerCount (event);
++  size_t pen = pointers;
++  for (size_t i = 0; i < pointers; i++)
++    {
++      gint32 tool_type = AMotionEvent_getToolType (event, i);
++      if (tool_type == AMOTION_EVENT_TOOL_TYPE_STYLUS || tool_type == AMOTION_EVENT_TOOL_TYPE_ERASER)
++        {
++          pen = i;
++          break;
++        }
++    }
++  gboolean has_pen = pen < pointers;
++
+   if (GDK_ANDROID_EVENTS_COMPARE_MASK (src, AINPUT_SOURCE_TOUCHSCREEN))
+     {
+       // I think it might be better to drop the down time and only rely on the event identity
+       guint base_sequence = gdk_android_surface_long_hash ((guint64) AMotionEvent_getDownTime (event));
+       base_sequence ^= (guint) event_identifier;
+ 
+-      size_t pointers = AMotionEvent_getPointerCount (event);
+-      for (size_t i = 0; i < pointers; i++)
++      size_t affected = (AMotionEvent_getAction (event) & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
++      gboolean pen_lands = has_pen && masked_action == AMOTION_EVENT_ACTION_POINTER_DOWN && affected == pen;
++
++      // While a pen is down the other pointers are ignored, they are most
++      // likely the hand resting on the screen.
++      for (size_t i = 0; i < pointers && (!has_pen || pen_lands); i++)
+         {
+-          GdkEventType ev_type = gdk_android_events_touch_action_to_gdk (event, i);
++          if (i == pen)
++            continue;
++
++          GdkEventType ev_type = pen_lands ? GDK_TOUCH_CANCEL : gdk_android_events_touch_action_to_gdk (event, i);
+ 
+           guint sequence = base_sequence ^ gdk_android_events_int_hash(AMotionEvent_getPointerId (event, i));
+           gfloat x = AMotionEvent_getX (event, i) / surface->cfg.scale;
+@@ -200,10 +222,27 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+           gdk_android_seat_consume_event ((GdkDisplay *) display, ev);
+         }
+     }
+-  else if (GDK_ANDROID_EVENTS_COMPARE_MASK (src, AINPUT_SOURCE_CLASS_POINTER))
++
++  if (has_pen || (!GDK_ANDROID_EVENTS_COMPARE_MASK (src, AINPUT_SOURCE_TOUCHSCREEN) &&
++                  GDK_ANDROID_EVENTS_COMPARE_MASK (src, AINPUT_SOURCE_CLASS_POINTER)))
+     {
+-      gfloat x = AMotionEvent_getX (event, 0) / surface->cfg.scale;
+-      gfloat y = AMotionEvent_getY (event, 0) / surface->cfg.scale;
++      size_t index = has_pen ? pen : 0;
++
++      // another pointer going up or down is only a movement for this one
++      if (masked_action == AMOTION_EVENT_ACTION_POINTER_DOWN ||
++          masked_action == AMOTION_EVENT_ACTION_POINTER_UP)
++        {
++          size_t affected = (AMotionEvent_getAction (event) & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
++          if (affected != index)
++            masked_action = AMOTION_EVENT_ACTION_MOVE;
++          else if (masked_action == AMOTION_EVENT_ACTION_POINTER_DOWN)
++            masked_action = AMOTION_EVENT_ACTION_DOWN;
++          else
++            masked_action = AMOTION_EVENT_ACTION_UP;
++        }
++
++      gfloat x = AMotionEvent_getX (event, index) / surface->cfg.scale;
++      gfloat y = AMotionEvent_getY (event, index) / surface->cfg.scale;
+ 
+       if (masked_action == AMOTION_EVENT_ACTION_SCROLL)
+         {
+@@ -223,7 +262,7 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+           // button up event, as GDK does not
+           // provide a cancel mechanism for
+           // button events.
+-          gint32 tool_type = AMotionEvent_getToolType (event, 0);
++          gint32 tool_type = AMotionEvent_getToolType (event, index);
+           if (tool_type == AMOTION_EVENT_TOOL_TYPE_MOUSE || tool_type == AMOTION_EVENT_TOOL_TYPE_FINGER)
+             {
+               gint32 button_state = AMotionEvent_getButtonState (event);
+@@ -232,19 +271,19 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+                                                       GDK_BUTTON_PRIMARY,
+                                                       surface, event, dev,
+                                                       time, mods,
+-                                                      x, y);
++                                                      x, y, index);
+               if (GDK_ANDROID_EVENTS_BUTTON_IS_DIFFERENT (button_state, dev_impl->button_state, AMOTION_EVENT_BUTTON_SECONDARY))
+                 gdk_android_events_emit_button_press (AMOTION_EVENT_BUTTON_SECONDARY, button_state,
+                                                       GDK_BUTTON_SECONDARY,
+                                                       surface, event, dev,
+                                                       time, mods,
+-                                                      x, y);
++                                                      x, y, index);
+               if (GDK_ANDROID_EVENTS_BUTTON_IS_DIFFERENT (button_state, dev_impl->button_state, AMOTION_EVENT_BUTTON_TERTIARY))
+                 gdk_android_events_emit_button_press (AMOTION_EVENT_BUTTON_TERTIARY, button_state,
+                                                       GDK_BUTTON_MIDDLE,
+                                                       surface, event, dev,
+                                                       time, mods,
+-                                                      x, y);
++                                                      x, y, index);
+ 
+               const guint update_mask = AMOTION_EVENT_BUTTON_PRIMARY | AMOTION_EVENT_BUTTON_SECONDARY | AMOTION_EVENT_BUTTON_TERTIARY;
+               dev_impl->button_state = (dev_impl->button_state & ~update_mask) | (button_state & update_mask);
+@@ -252,12 +291,23 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+           else if (tool_type == AMOTION_EVENT_TOOL_TYPE_STYLUS || tool_type == AMOTION_EVENT_TOOL_TYPE_ERASER)
+             {
+               GdkDeviceTool *tool = gdk_android_seat_get_device_tool (GDK_ANDROID_DISPLAY (display)->seat, tool_type);
++              // GTK sends a press to the widget the pointer is over. A pen can
++              // touch down anywhere, so move the pointer there first.
++              if (masked_action == AMOTION_EVENT_ACTION_DOWN)
++                {
++                  gdk_android_device_maybe_update_surface ((GdkAndroidDevice *) dev, surface, mods, time, x, y);
++                  GdkEvent *motion = gdk_motion_event_new ((GdkSurface *) surface, dev, tool,
++                                                           time, mods,
++                                                           x, y,
++                                                           gdk_android_seat_create_axes_from_motion_event (event, index));
++                  gdk_android_seat_consume_event ((GdkDisplay *) display, motion);
++                }
+               GdkEvent *ev = gdk_button_event_new (masked_action == AMOTION_EVENT_ACTION_DOWN ? GDK_BUTTON_PRESS : GDK_BUTTON_RELEASE,
+                                                    (GdkSurface *) surface, dev, tool,
+                                                    time, mods,
+                                                    GDK_BUTTON_PRIMARY,
+                                                    x, y,
+-                                                   gdk_android_seat_create_axes_from_motion_event (event, 0));
++                                                   gdk_android_seat_create_axes_from_motion_event (event, index));
+               gdk_android_seat_consume_event ((GdkDisplay *) display, ev);
+ 
+               // this will cause conflicts in cases where the mouse/touchpad and
+@@ -291,11 +341,11 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+                masked_action == AMOTION_EVENT_ACTION_HOVER_MOVE)
+         {
+           GdkDeviceTool *tool = gdk_android_seat_get_device_tool (display->seat,
+-                                                                  AMotionEvent_getToolType (event, 0));
++                                                                  AMotionEvent_getToolType (event, index));
+           GdkEvent *ev = gdk_motion_event_new ((GdkSurface *) surface, dev, tool,
+                                                time, mods,
+                                                x, y,
+-                                               gdk_android_seat_create_axes_from_motion_event (event, 0));
++                                               gdk_android_seat_create_axes_from_motion_event (event, index));
+           gdk_android_seat_consume_event ((GdkDisplay *) display, ev);
+ 
+           // as changes in BUTTON_STYLUS_{PRIMARY,SECONDARY} do not emit a special
+@@ -308,13 +358,13 @@ gdk_android_events_handle_motion_event (GdkAndroidSurface *surface,
+                                                   GDK_BUTTON_MIDDLE,
+                                                   surface, event, dev,
+                                                   time, mods,
+-                                                  x, y);
++                                                  x, y, index);
+           if (GDK_ANDROID_EVENTS_BUTTON_IS_DIFFERENT (button_state, dev_impl->button_state, AMOTION_EVENT_BUTTON_STYLUS_SECONDARY))
+             gdk_android_events_emit_button_press (AMOTION_EVENT_BUTTON_STYLUS_SECONDARY, button_state,
+                                                   GDK_BUTTON_SECONDARY,
+                                                   surface, event, dev,
+                                                   time, mods,
+-                                                  x, y);
++                                                  x, y, index);
+           const guint update_mask = AMOTION_EVENT_BUTTON_STYLUS_PRIMARY | AMOTION_EVENT_BUTTON_STYLUS_SECONDARY;
+           dev_impl->button_state = (dev_impl->button_state & ~update_mask) | (button_state & update_mask);
+ 
